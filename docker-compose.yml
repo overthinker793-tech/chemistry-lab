@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    container_name: chemistry-lab
+    ports:
+      - "8080:80"
+    environment:
+      TZ: Asia/Almaty
+    volumes:
+      - labdata:/var/www/html/data
+    restart: unless-stopped
+
+volumes:
+  labdata:

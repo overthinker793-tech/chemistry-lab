@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: PHP syntax
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JS syntax
+        run: node --check public/assets/js/app.js
+      - name: Smoke test
+        run: |
+          mkdir -p data
+          php -S localhost:8000 -t public & sleep 2
+          for f in public/*.php; do curl -fsS "http://localhost:8000/$(basename $f)" > /dev/null; done
+  docker:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t chemistry-lab .
+      - run: |
+          docker run -d -p 8080:80 --name lab chemistry-lab
+          sleep 5
+          curl -fsS http://localhost:8080/api/health.php
